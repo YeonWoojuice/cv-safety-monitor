@@ -6,24 +6,22 @@
 
 | 자료 | 이 프로젝트에 쓰는 이유 | 한계와 접근 상태 |
 |---|---|---|
-| [COCO 2017](https://cocodataset.org/#download) | 사람 검출 모델의 일반 객체 데이터와 검출 평가 기준 조사 | 정지 이미지 중심. 사람 추적 ID, 제한구역 폴리곤, 흐림 라벨은 제공하지 않음. 이미지별 권리 조건 확인 필요. |
+| [COCO 2017](https://cocodataset.org/#download) | 사람 검출 모델의 일반 객체 데이터와 검출 평가 기준 조사 | 정지 이미지 중심. 사람 추적 ID, 제한구역 폴리곤, 카메라 가림·흐림 라벨은 제공하지 않음. 이미지별 권리 조건 확인 필요. |
 | [MOT17](https://motchallenge.net/data/MOT17/) | 영상 내 다중 사람 추적 및 ID 안정성 평가 | 추적용 보행자 영상. 제한구역·카메라 품질 라벨은 없음. 교육·연구용 CC BY-NC-SA 3.0 조건을 확인하고 상업적 SaaS 사용 가능 자료로 간주하지 않음. |
-| [UHCTD](https://pmantini.github.io/profile/projects/uhctd/) | 후속 개발에서 렌즈 가림 원인 분류를 검토할 때 참고할 선행 자료 | 접근 승인 필요. 자료 확보를 발표·시연의 전제 조건으로 두지 않음. 사용 허가·라벨 정의 확인 전 실험 데이터로 산정하지 않음. |
+| [UHCTD](https://pmantini.github.io/profile/projects/uhctd/) | 카메라 이상/탬퍼링 자료의 선행 연구 조사 | 접근 승인 필요. 자료 확보를 발표·시연의 전제 조건으로 두지 않음. 사용 허가·라벨 정의 확인 전 실험 데이터로 산정하지 않음. |
 
-**별도 검증 세트 계획:** 팀이 사용 권한을 확보한 짧은 영상에 제한구역 폴리곤과 사건 시각을 직접 주석 처리합니다. 정상, 사람 진입, 실제 초점 흐림, 합성 흐림, 저조도, 사람의 카메라 근접, 진입과 흐림 동시 발생을 촬영·생성해 오탐과 미탐을 비교합니다. 합성 영상만으로 실제 환경 성능을 주장하지 않습니다. 렌즈 가림 영상은 흐림 지표의 한계를 살피는 자료일 뿐 가림 판별 성공 기준에 넣지 않습니다. 개인정보가 보이는 원본 영상은 공개 저장소·이슈 첨부를 금지합니다.
+**별도 검증 세트 계획:** 팀이 사용 권한을 확보한 짧은 영상에 제한구역 폴리곤과 사건 시각을 직접 주석 처리합니다. 원본 프레임에 가림·흐림을 합성해 카메라 상태 경보를 검증하되, 합성 영상만으로 실제 환경 성능을 주장하지 않습니다. 사람 진입, 가림, 흐림, 영상 끊김, 두 사건 동시 발생, 정상 장면을 각각 포함합니다. 개인정보가 보이는 원본 영상은 공개 저장소·이슈 첨부를 금지합니다.
 
 ## 참조 코드와 팀의 추가 구현
 
 | 원본 | 참조할 부분 | 그대로 해결되지 않는 부분 / 우리가 만들 부분 |
 |---|---|---|
-| [Ultralytics YOLO track mode](https://docs.ultralytics.com/modes/track/) | YOLO 사람 검출과 ByteTrack 추적 ID, 연속 프레임 처리 방식 | 카메라별 ID 공간, 폴리곤 진입의 진입/이탈 상태기계, 중복 경보 억제, 품질 저하 시 안전 상태 차단. |
+| [Ultralytics YOLO track mode](https://docs.ultralytics.com/modes/track/) | 사람 검출 결과에 추적 ID 부여, 연속 프레임 처리 방식 | 카메라별 ID 공간, 폴리곤 진입의 진입/이탈 상태기계, 중복 경보 억제, 품질 저하 시 안전 상태 차단. |
 | [Ultralytics region counting](https://docs.ultralytics.com/guides/region-counting/) | 사용자 정의 구역과 추적 객체의 관계 | 단순 집계가 아닌 제한구역 **진입 사건**, 체류·재진입 규칙, 근거 프레임·타임스탬프 기록. |
-| [OpenCV compareHist 예제](https://github.com/opencv/opencv/blob/4.x/samples/python/tutorial_code/Histograms_Matching/histogram_comparison/compareHist_Demo.py) | 프레임/기준 영상의 히스토그램 비교 | 기준 영상과 현재 영상의 분포 차이를 보조 지표로 비교. 히스토그램 차이만으로 가림의 원인을 확정하지 않음. |
-| [OpenCV Sobel 예제](https://github.com/opencv/opencv/blob/4.x/samples/python/tutorial_code/ImgTrans/SobelDemo/sobel_demo.py) | 에지 강도 계산 | Sobel/Laplacian 선명도 점수의 카메라별 기준선, 저조도 오탐 확인, 지속 시간·복구 조건과 `BLUR_SUSPECTED` 사건. |
+| [OpenCV compareHist 예제](https://github.com/opencv/opencv/blob/4.x/samples/python/tutorial_code/Histograms_Matching/histogram_comparison/compareHist_Demo.py) | 프레임/기준 영상의 히스토그램 비교 | 조명 변화와 장면 변화에 대한 오탐 방지, 카메라별 기준선, 연속 프레임 조건, 가림 판단. |
+| [OpenCV Sobel 예제](https://github.com/opencv/opencv/blob/4.x/samples/python/tutorial_code/ImgTrans/SobelDemo/sobel_demo.py) | 에지 강도 계산 | 초점 흐림 판단을 위한 에지 통계·기준선, 저조도 구분, 경보 유지·복구 조건. |
 
 Ultralytics 패키지/모델은 [AGPL-3.0 또는 Enterprise 라이선스](https://www.ultralytics.com/license) 적용을 검토해야 합니다. 비공개 수업 저장소와 장래 상업 SaaS의 배포 조건은 다르므로, 실제 코드·모델 반입 및 공개/배포 전에 라이선스 방향을 결정합니다. OpenCV 예제도 원본 라이선스·고지를 확인하고 필요한 개념만 참조합니다. 외부 코드 복제, 데이터/모델 가중치 재배포는 현재 범위가 아닙니다.
-
-**범위 결정:** MVP의 카메라 상태 과제는 흐림 의심 감지입니다. 화면이 가려졌다고 항상 흐림이 생기지는 않으므로 렌즈 가림 원인 분류는 발표의 구현 목표로 제시하지 않습니다. 별도 모델 학습은 후속 개발 후보입니다.
 
 ## 10월 15일 제출 체크
 
