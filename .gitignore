@@ -1,0 +1,40 @@
+# Local secrets and cloud/IoT credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Source footage, datasets, models, generated evidence
+data/
+datasets/
+videos/
+footage/
+weights/
+models/
+runs/
+outputs/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.pt
+*.onnx
+
+# Python and web tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+dist/
+build/
+
+# Local OS/editor state
+.DS_Store
+.idea/
+.vscode/
