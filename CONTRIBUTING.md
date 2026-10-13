@@ -12,8 +12,8 @@
 
 ## 제안 폴더 구조
 
-`src/detection/` — YOLO 검출·추적·구역 판정 (준호)
-`src/camera_health/` — 히스토그램/Sobel·연속 프레임·오프라인 판정 (연우)
+`src/detection/` — YOLO 검출·추적·구역 판정 (김준호)
+`src/camera_health/` — 히스토그램/Sobel·연속 프레임·오프라인 판정 (주연우)
 `src/events/` — 사건 계약·결합·중복 제거 (공동)
 `web/` — 관제 화면
 `infra/` — AWS 구성 문서/설정
