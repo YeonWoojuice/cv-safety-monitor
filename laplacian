@@ -1,0 +1,23 @@
+import cv2
+
+def is_blur(image_path, threshold=100.0):
+    # 이미지 불러오기
+    image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+
+    # 라플라시안(Laplacian) 변환 계산
+    laplacian_var = cv2.Laplacian(image, cv2.CV_64F).var()
+
+    # 라플라시안의 분산을 기준으로 블러 여부 판단
+    if laplacian_var < threshold:
+        return True, laplacian_var  # 블러 처리된 이미지로 판단
+    else:
+        return False, laplacian_var  # 블러 처리되지 않은 이미지로 판단
+
+# 사용 예시
+image_path = '/my_dir/blur_image.jpg'
+is_blurred, variance = is_blur(image_path, threshold=100.0)
+
+if is_blurred:
+    print(f"The image is blurred. (Variance: {variance})")
+else:
+    print(f"The image is not blurred. (Variance: {variance})")
