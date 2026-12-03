@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import cv2
 import numpy as np
+import torch
+from torch.xpu import device
 from ultralytics import YOLO
 
 
@@ -446,6 +448,9 @@ class Agent:
         self.periodic_alert_sec = periodic_alert_sec
         self.lost_grace_frames = lost_grace_frames
 
+        self.device = 0 if torch.cuda.is_available() else "cpu"
+        print(f"[시스템] YOLO 추론 장치: {'GPU (CUDA:0)' if self.device == 0 else 'CPU (CUDA 미인식)'}")
+
         self.enabled_classes: dict[int, bool] = {0: True, 1: True, 2: True}
         self.id_manager = IDManager(max_danger_ids=max_danger_ids)
         self.zone_manager = PerspectiveZoneManager(
@@ -691,10 +696,11 @@ class Agent:
             results = self.model.track(
                 source=frame,
                 persist=True,
-                tracker="bytetrack.yaml",
+                tracker="D:/Kangnam/yolo/bytetrack_custom.yaml",
                 classes=active_cls_ids,
                 conf=self.conf_threshold,
                 iou=0.5,
+                device=self.device,
                 verbose=False,
             )
 
@@ -901,47 +907,55 @@ class Agent:
             )
 
 
-def open_camera(source: int | str) -> cv2.VideoCapture:
+def open_camera(source: int | str, width: int = 1280, height: int = 720) -> cv2.VideoCapture:
     """
-    내장/외장 카메라 또는 RTSP 스트림 연결 헬퍼.
-    - 내장 카메라: 0
-    - 외장 USB 카메라: 1 (장치 연결 수에 따라 1, 2 등 지정)
-    - 외부 IP CCTV: "rtsp://아이디:비밀번호@IP주소:554/스트림경로"
+    내장/외장/스마트폰 가상 웹캠(int) 또는 HTTP/RTSP 스트림(str) 연결.
+    - 가상 웹캠 호환을 위해 기본 백엔드(MSMF)와 DSHOW를 순차 검증함.
     """
     if isinstance(source, int):
-        cap = cv2.VideoCapture(source, cv2.CAP_DSHOW)
-        if not cap.isOpened():
-            cap = cv2.VideoCapture(source)
+        for backend in (cv2.CAP_ANY, cv2.CAP_DSHOW):
+            cap = cv2.VideoCapture(source, backend)
+            if cap.isOpened():
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+                ret, frame = cap.read()
+                if ret and frame is not None and frame.size > 0:
+                    return cap
+            cap.release()
     else:
         cap = cv2.VideoCapture(source)
+        if cap.isOpened():
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # 네트워크 스트림 지연 누적 방지
+            ret, frame = cap.read()
+            if ret and frame is not None and frame.size > 0:
+                return cap
+        cap.release()
 
-    if not cap.isOpened():
-        raise RuntimeError(
-            f"카메라 소스({source})를 열 수 없습니다. 외장 USB 카메라인 경우 인덱스(0, 1, 2)를 확인하세요."
-        )
-    return cap
-
+    raise RuntimeError(
+        f"카메라 소스({source})에서 프레임을 수신할 수 없습니다. "
+        "스마트폰 앱 실행 상태, 카메라 인덱스(0, 1, 2) 또는 스트림 URL을 확인하세요."
+    )
 
 def main() -> None:
-    model_path = "D:/YOLO/best.pt"
+    model_path = "D:/YOLO/yolo26m/weights/best.pt"
 
     # 외부 연결 카메라 사용 시: USB 외장 카메라는 1 (또는 2), IP 카메라는 RTSP URL 문자열 입력
-    camera_source: int | str = 1
+    camera_source: int | str = 0
 
     agent = Agent(
         model_path=model_path,
         conf_threshold=0.25,
-        periodic_alert_sec=3.0,
+        periodic_alert_sec=5.0,
         lost_grace_frames=15,
-        max_danger_ids=5,
-        foot_strip_ratio=0.18,
+        max_danger_ids=10,
+        foot_strip_ratio=0.15,
         overlap_threshold=0.25,
-        blur_threshold=80.0,
-        recover_threshold=120.0,
+        blur_threshold=75.0,
+        recover_threshold=110.0,
     )
 
     cap = open_camera(camera_source)
-    win_name = "YOLO26m 감시 보조 에이전트"
+    win_name = "YOLO26m CCTV Agent"
     cv2.namedWindow(win_name)
     cv2.setMouseCallback(win_name, agent.mouse_callback)
 
