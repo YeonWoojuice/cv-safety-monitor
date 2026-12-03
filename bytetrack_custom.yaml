@@ -1,0 +1,7 @@
+tracker_type: bytetrack
+track_high_thresh: 0.25   # 1차 매칭 고신뢰도 임계값
+track_low_thresh: 0.1     # 가려짐 구간 2차 매칭 저신뢰도 임계값
+new_track_thresh: 0.25    # 신규 트랙 생성 임계값
+track_buffer: 15          # 에이전트의 lost_grace_frames(15)와 동기화
+match_thresh: 0.8         # IoU 매칭 임계값
+fuse_score: True          # 탐지 신뢰도와 IoU 점수 결합 여부
